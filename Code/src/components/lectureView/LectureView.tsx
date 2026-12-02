@@ -1,5 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Citation, LectureAdditionFile, LectureSlideAddition } from '../../types';
+import {
+  Citation,
+  LectureAdditionFile,
+  LectureSlideAddition,
+  LiteratureAdditionItem,
+  LabAdditionItem,
+} from '../../types';
 import {
   rawLectureAdditions,
   formatSlideAdditionForClipboard,
@@ -23,10 +29,197 @@ import {
   Sparkles,
   Layers,
   ChevronDown,
+  ChevronUp,
   Terminal,
   FlaskConical,
   AlertTriangle,
 } from 'lucide-react';
+
+interface LectureLiteratureItemProps {
+  lit: LiteratureAdditionItem;
+  index: number;
+  isExpanded: boolean;
+  onToggle: () => void;
+  onOpenCitation: (citation: Citation) => void;
+}
+
+const LectureLiteratureItem: React.FC<LectureLiteratureItemProps> = ({
+  lit,
+  index,
+  isExpanded,
+  onToggle,
+  onOpenCitation,
+}) => {
+  return (
+    <div className="border border-amber-200/90 rounded-xl overflow-hidden bg-white shadow-2xs transition">
+      {/* Header Banner (Always visible & clickable to reveal / hide) */}
+      <div
+        onClick={onToggle}
+        className="bg-amber-900/90 hover:bg-amber-900 text-amber-50 px-3.5 py-2.5 flex items-center justify-between text-xs flex-wrap gap-2 cursor-pointer select-none transition"
+      >
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <span className="font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+            <BookOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>Concept #{index + 1}</span>
+          </span>
+          <span className="text-amber-500/80">•</span>
+          <span className="font-semibold text-white truncate max-w-xs sm:max-w-md">
+            {lit.concept}
+          </span>
+          {lit.citations && lit.citations.length > 0 && (
+            <span className="text-[0.65rem] font-bold px-1.5 py-0.2 rounded bg-amber-800 text-amber-200 border border-amber-700/60">
+              {lit.citations.length} {lit.citations.length === 1 ? 'citation' : 'citations'}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 text-amber-300 shrink-0">
+          <span className="text-[0.68rem] font-medium hidden sm:inline">
+            {isExpanded ? 'Hide' : 'Reveal'}
+          </span>
+          <div className="p-0.5 text-amber-300 hover:text-white transition">
+            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </div>
+        </div>
+      </div>
+
+      {/* Expanded Content Body */}
+      {isExpanded && (
+        <div className="p-3.5 space-y-3 bg-amber-50/20 border-t border-amber-200/60">
+          <div className="text-xs text-slate-800 leading-relaxed">
+            <RichContent content={lit.content} />
+          </div>
+
+          {/* Literature Citations */}
+          {lit.citations && lit.citations.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-amber-200/60">
+              <span className="text-[0.65rem] font-bold text-amber-800 uppercase tracking-wider mr-1">
+                Cited Literature:
+              </span>
+              {lit.citations.map((rawCite, cIdx) => (
+                <CitationBadge
+                  key={cIdx}
+                  citation={rawCite}
+                  onOpenCitation={onOpenCitation}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface LectureLabItemProps {
+  lab: LabAdditionItem;
+  index: number;
+  isExpanded: boolean;
+  onToggle: () => void;
+  onOpenCitation: (citation: Citation) => void;
+}
+
+const LectureLabItem: React.FC<LectureLabItemProps> = ({
+  lab,
+  index,
+  isExpanded,
+  onToggle,
+  onOpenCitation,
+}) => {
+  return (
+    <div className="border border-emerald-200/90 rounded-xl overflow-hidden bg-white shadow-2xs transition">
+      {/* Header Banner (Always visible & clickable to reveal / hide) */}
+      <div
+        onClick={onToggle}
+        className="bg-emerald-900/90 hover:bg-emerald-900 text-emerald-50 px-3.5 py-2.5 flex items-center justify-between text-xs flex-wrap gap-2 cursor-pointer select-none transition"
+      >
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <span className="font-extrabold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+            <Terminal className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>Lab Connection #{index + 1}</span>
+          </span>
+          <span className="text-emerald-500/80">•</span>
+          <span className="font-semibold text-white truncate max-w-xs sm:max-w-md">
+            {lab.lab_title || 'Lab Exercise'}
+          </span>
+          {(lab.task_number || lab.task_id) && (
+            <span className="text-[0.68rem] font-bold px-1.5 py-0.2 rounded bg-emerald-800 text-emerald-200 border border-emerald-700/60">
+              {lab.task_number || lab.task_id}
+            </span>
+          )}
+          {lab.code_or_commands && lab.code_or_commands.length > 0 && (
+            <span className="text-[0.65rem] font-mono px-1.5 py-0.2 rounded bg-emerald-800/80 text-emerald-200 border border-emerald-700/50">
+              {lab.code_or_commands.length} cmd{lab.code_or_commands.length > 1 ? 's' : ''}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 text-emerald-300 shrink-0">
+          <span className="text-[0.68rem] font-medium hidden sm:inline">
+            {isExpanded ? 'Hide' : 'Reveal'}
+          </span>
+          <div className="p-0.5 text-emerald-300 hover:text-white transition">
+            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </div>
+        </div>
+      </div>
+
+      {/* Expanded Content Body */}
+      {isExpanded && (
+        <div className="p-3.5 space-y-3 bg-emerald-50/20 border-t border-emerald-200/60">
+          {lab.relevance_summary && (
+            <div className="text-xs font-medium text-emerald-950 bg-emerald-100/70 p-2.5 rounded-lg leading-relaxed border border-emerald-200/60">
+              <RichContent content={lab.relevance_summary} />
+            </div>
+          )}
+
+          {lab.practical_guidance && (
+            <div className="text-xs text-slate-800 leading-relaxed">
+              <RichContent content={lab.practical_guidance} />
+            </div>
+          )}
+
+          {lab.code_or_commands && lab.code_or_commands.length > 0 && (
+            <div className="bg-slate-900 rounded-lg p-3 text-slate-100 font-mono text-xs overflow-x-auto space-y-1 shadow-inner">
+              {lab.code_or_commands.map((cmd, cIdx) => (
+                <div key={cIdx} className="flex items-start gap-2">
+                  <span className="text-emerald-400 select-none">$</span>
+                  <span className="select-all">{cmd}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {lab.common_pitfalls && (
+            <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <div className="leading-relaxed">
+                <span className="font-bold">Watch out: </span>
+                <RichContent content={lab.common_pitfalls} className="inline [&>p]:inline" />
+              </div>
+            </div>
+          )}
+
+          {/* Lab Manual Citations */}
+          {lab.citations && lab.citations.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-emerald-200/60">
+              <span className="text-[0.65rem] font-bold text-emerald-800 uppercase tracking-wider mr-1">
+                Lab Manual Citations:
+              </span>
+              {lab.citations.map((rawCite, cIdx) => (
+                <CitationBadge
+                  key={cIdx}
+                  citation={rawCite}
+                  onOpenCitation={onOpenCitation}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 interface LectureViewProps {
   onOpenCitation: (citation: Citation) => void;
@@ -251,6 +444,80 @@ export const LectureView: React.FC<LectureViewProps> = ({
   const currentAddition = useMemo(() => {
     return slideAdditionsMap.get(currentSlideNum) || null;
   }, [slideAdditionsMap, currentSlideNum]);
+
+  // Expandable/collapsible states for additions
+  const [expandedLit, setExpandedLit] = useState<Record<number, boolean>>({});
+  const [expandedLabs, setExpandedLabs] = useState<Record<number, boolean>>({});
+  const [allExamsExpanded, setAllExamsExpanded] = useState(false);
+  const [examRevealTrigger, setExamRevealTrigger] = useState(0);
+  const [examResetTrigger, setExamResetTrigger] = useState(0);
+
+  // Reset additions expand states on slide or deck change
+  useEffect(() => {
+    setExpandedLit({});
+    setExpandedLabs({});
+    setAllExamsExpanded(false);
+    setExamResetTrigger((prev) => prev + 1);
+  }, [currentSlideNum, selectedDeckDoc]);
+
+  // Literature section handlers
+  const litCount = currentAddition?.literature_additions?.length || 0;
+  const allLitExpanded = litCount > 0 && Array.from({ length: litCount }).every((_, i) => !!expandedLit[i]);
+  const toggleAllLit = () => {
+    const next = !allLitExpanded;
+    const updated: Record<number, boolean> = {};
+    for (let i = 0; i < litCount; i++) updated[i] = next;
+    setExpandedLit(updated);
+  };
+
+  // Lab section handlers
+  const labCount = currentAddition?.lab_additions?.length || 0;
+  const allLabsExpanded = labCount > 0 && Array.from({ length: labCount }).every((_, i) => !!expandedLabs[i]);
+  const toggleAllLabs = () => {
+    const next = !allLabsExpanded;
+    const updated: Record<number, boolean> = {};
+    for (let i = 0; i < labCount; i++) updated[i] = next;
+    setExpandedLabs(updated);
+  };
+
+  // Exam section handlers
+  const qCount = currentAddition?.questions?.length || 0;
+  const toggleAllExams = () => {
+    if (allExamsExpanded) {
+      setExamResetTrigger((prev) => prev + 1);
+      setAllExamsExpanded(false);
+    } else {
+      setExamRevealTrigger((prev) => prev + 1);
+      setAllExamsExpanded(true);
+    }
+  };
+
+  // Master all-additions handler
+  const hasAnyAdditions = litCount > 0 || labCount > 0 || qCount > 0;
+  const allEverythingExpanded =
+    hasAnyAdditions &&
+    (litCount === 0 || allLitExpanded) &&
+    (labCount === 0 || allLabsExpanded) &&
+    (qCount === 0 || allExamsExpanded);
+
+  const toggleAllEverything = () => {
+    const next = !allEverythingExpanded;
+    const litAll: Record<number, boolean> = {};
+    for (let i = 0; i < litCount; i++) litAll[i] = next;
+    setExpandedLit(litAll);
+
+    const labAll: Record<number, boolean> = {};
+    for (let i = 0; i < labCount; i++) labAll[i] = next;
+    setExpandedLabs(labAll);
+
+    if (next) {
+      setExamRevealTrigger((prev) => prev + 1);
+      setAllExamsExpanded(true);
+    } else {
+      setExamResetTrigger((prev) => prev + 1);
+      setAllExamsExpanded(false);
+    }
+  };
 
   // Filtered slides list for navigation drawer
   const filteredSlides = useMemo(() => {
@@ -625,21 +892,33 @@ export const LectureView: React.FC<LectureViewProps> = ({
               </h2>
             </div>
 
-            <div className="flex items-center gap-1.5 text-xs">
+            <div className="flex items-center gap-2 text-xs">
               {currentAddition?.literature_additions && currentAddition.literature_additions.length > 0 && (
-                <span className="px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-900 border border-amber-300 text-[0.68rem]">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-900 border border-amber-300 text-[0.68rem]">
                   {currentAddition.literature_additions.length} Reading Concept{currentAddition.literature_additions.length > 1 ? 's' : ''}
                 </span>
               )}
               {currentAddition?.lab_additions && currentAddition.lab_additions.length > 0 && (
-                <span className="px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 text-[0.68rem]">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 text-[0.68rem]">
                   {currentAddition.lab_additions.length} Lab Connection{currentAddition.lab_additions.length > 1 ? 's' : ''}
                 </span>
               )}
               {currentAddition?.questions && currentAddition.questions.length > 0 && (
-                <span className="px-2 py-0.5 rounded-full font-bold bg-purple-100 text-purple-900 border border-purple-300 text-[0.68rem]">
+                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full font-bold bg-purple-100 text-purple-900 border border-purple-300 text-[0.68rem]">
                   {currentAddition.questions.length} Exam Q&amp;A{currentAddition.questions.length > 1 ? 's' : ''}
                 </span>
+              )}
+
+              {hasAnyAdditions && (
+                <button
+                  type="button"
+                  onClick={toggleAllEverything}
+                  className="flex items-center gap-1 text-[0.7rem] font-semibold px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 rounded-lg border border-slate-300 transition cursor-pointer shadow-2xs"
+                  title={allEverythingExpanded ? 'Hide all additions across all sections on this slide' : 'Reveal all additions across all sections on this slide'}
+                >
+                  {allEverythingExpanded ? <ChevronUp className="w-3.5 h-3.5 text-slate-600" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-600" />}
+                  <span>{allEverythingExpanded ? 'Hide All' : 'Reveal All'}</span>
+                </button>
               )}
             </div>
           </div>
@@ -672,46 +951,40 @@ export const LectureView: React.FC<LectureViewProps> = ({
             {/* SECTION 1: Recommended Readings Additions */}
             {currentAddition?.literature_additions && currentAddition.literature_additions.length > 0 && (
               <div className="space-y-3">
-                <div className="flex items-center gap-2 pb-1 border-b border-amber-200">
-                  <BookOpen className="w-4 h-4 text-amber-600" />
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
-                    Recommended Readings &amp; Theoretical Depth
-                  </h3>
+                <div className="flex items-center justify-between pb-1 border-b border-amber-200">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-amber-600" />
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                      Recommended Readings &amp; Theoretical Depth
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={toggleAllLit}
+                      className="flex items-center gap-1 text-[0.7rem] font-semibold px-2 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded border border-amber-300 transition cursor-pointer shadow-2xs"
+                      title={allLitExpanded ? 'Hide all literature entries on this slide' : 'Reveal all literature entries on this slide'}
+                    >
+                      {allLitExpanded ? <ChevronUp className="w-3 h-3 text-amber-700" /> : <ChevronDown className="w-3 h-3 text-amber-700" />}
+                      <span>{allLitExpanded ? 'Hide All' : 'Reveal All'}</span>
+                    </button>
+                    <span className="text-xs text-amber-700 font-bold">
+                      {currentAddition.literature_additions.length} Concept{currentAddition.literature_additions.length > 1 ? 's' : ''}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="space-y-3">
                   {currentAddition.literature_additions.map((lit, lIdx) => (
-                    <div
+                    <LectureLiteratureItem
                       key={lIdx}
-                      className="bg-amber-50/40 border border-amber-200/80 rounded-xl p-3.5 space-y-2.5 shadow-2xs"
-                    >
-                      <div className="font-bold text-sm text-amber-950 flex items-center justify-between">
-                        <span>{lit.concept}</span>
-                        <span className="text-[0.65rem] font-mono text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full font-bold">
-                          Concept #{lIdx + 1}
-                        </span>
-                      </div>
-
-                      <div className="text-xs text-slate-800 leading-relaxed">
-                        <RichContent content={lit.content} />
-                      </div>
-
-                      {/* Literature Citations */}
-                      {lit.citations && lit.citations.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-amber-200/60">
-                          <span className="text-[0.65rem] font-bold text-amber-800 uppercase tracking-wider mr-1">
-                            Cited Literature:
-                          </span>
-                          {lit.citations.map((rawCite, cIdx) => (
-                            <CitationBadge
-                              key={cIdx}
-                              citation={rawCite}
-                              onOpenCitation={onOpenCitation}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                      lit={lit}
+                      index={lIdx}
+                      isExpanded={!!expandedLit[lIdx]}
+                      onToggle={() => setExpandedLit((prev) => ({ ...prev, [lIdx]: !prev[lIdx] }))}
+                      onOpenCitation={onOpenCitation}
+                    />
                   ))}
                 </div>
               </div>
@@ -727,80 +1000,33 @@ export const LectureView: React.FC<LectureViewProps> = ({
                       Hands-on Lab Connections &amp; Practical Exercises
                     </h3>
                   </div>
-                  <span className="text-xs text-emerald-700 font-bold">
-                    {currentAddition.lab_additions.length} Connection{currentAddition.lab_additions.length > 1 ? 's' : ''}
-                  </span>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={toggleAllLabs}
+                      className="flex items-center gap-1 text-[0.7rem] font-semibold px-2 py-0.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 rounded border border-emerald-300 transition cursor-pointer shadow-2xs"
+                      title={allLabsExpanded ? 'Hide all lab entries on this slide' : 'Reveal all lab entries on this slide'}
+                    >
+                      {allLabsExpanded ? <ChevronUp className="w-3 h-3 text-emerald-700" /> : <ChevronDown className="w-3 h-3 text-emerald-700" />}
+                      <span>{allLabsExpanded ? 'Hide All' : 'Reveal All'}</span>
+                    </button>
+                    <span className="text-xs text-emerald-700 font-bold">
+                      {currentAddition.lab_additions.length} Connection{currentAddition.lab_additions.length > 1 ? 's' : ''}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="space-y-3">
                   {currentAddition.lab_additions.map((lab, lIdx) => (
-                    <div
+                    <LectureLabItem
                       key={lIdx}
-                      className="bg-emerald-50/40 border border-emerald-200/80 rounded-xl p-3.5 space-y-2.5 shadow-2xs"
-                    >
-                      <div className="font-bold text-sm text-emerald-950 flex items-center justify-between flex-wrap gap-2">
-                        <span className="flex items-center gap-1.5">
-                          <span>{lab.lab_title || 'Lab Exercise'}</span>
-                          {(lab.task_number || lab.task_id) && (
-                            <span className="text-[0.68rem] text-emerald-800 font-semibold bg-emerald-100/80 px-2 py-0.5 rounded-md">
-                              {lab.task_number || lab.task_id}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-[0.65rem] font-mono text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full font-bold">
-                          Lab Connection #{lIdx + 1}
-                        </span>
-                      </div>
-
-                      {lab.relevance_summary && (
-                        <div className="text-xs font-medium text-emerald-950 bg-emerald-100/70 p-2.5 rounded-lg leading-relaxed border border-emerald-200/60">
-                          <RichContent content={lab.relevance_summary} />
-                        </div>
-                      )}
-
-                      {lab.practical_guidance && (
-                        <div className="text-xs text-slate-800 leading-relaxed">
-                          <RichContent content={lab.practical_guidance} />
-                        </div>
-                      )}
-
-                      {lab.code_or_commands && lab.code_or_commands.length > 0 && (
-                        <div className="bg-slate-900 rounded-lg p-3 text-slate-100 font-mono text-xs overflow-x-auto space-y-1 shadow-inner">
-                          {lab.code_or_commands.map((cmd, cIdx) => (
-                            <div key={cIdx} className="flex items-start gap-2">
-                              <span className="text-emerald-400 select-none">$</span>
-                              <span className="select-all">{cmd}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {lab.common_pitfalls && (
-                        <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
-                          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                          <div className="leading-relaxed">
-                            <span className="font-bold">Watch out: </span>
-                            <RichContent content={lab.common_pitfalls} className="inline [&>p]:inline" />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Lab Manual Citations */}
-                      {lab.citations && lab.citations.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-emerald-200/60">
-                          <span className="text-[0.65rem] font-bold text-emerald-800 uppercase tracking-wider mr-1">
-                            Lab Manual Citations:
-                          </span>
-                          {lab.citations.map((rawCite, cIdx) => (
-                            <CitationBadge
-                              key={cIdx}
-                              citation={rawCite}
-                              onOpenCitation={onOpenCitation}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                      lab={lab}
+                      index={lIdx}
+                      isExpanded={!!expandedLabs[lIdx]}
+                      onToggle={() => setExpandedLabs((prev) => ({ ...prev, [lIdx]: !prev[lIdx] }))}
+                      onOpenCitation={onOpenCitation}
+                    />
                   ))}
                 </div>
               </div>
@@ -816,9 +1042,21 @@ export const LectureView: React.FC<LectureViewProps> = ({
                       Related Exam Questions Answerable from this Slide
                     </h3>
                   </div>
-                  <span className="text-xs text-purple-700 font-bold">
-                    {currentAddition.questions.length} Question{currentAddition.questions.length > 1 ? 's' : ''}
-                  </span>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={toggleAllExams}
+                      className="flex items-center gap-1 text-[0.7rem] font-semibold px-2 py-0.5 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded border border-purple-300 transition cursor-pointer shadow-2xs"
+                      title={allExamsExpanded ? 'Hide all exam questions on this slide' : 'Reveal all exam questions on this slide'}
+                    >
+                      {allExamsExpanded ? <ChevronUp className="w-3 h-3 text-purple-700" /> : <ChevronDown className="w-3 h-3 text-purple-700" />}
+                      <span>{allExamsExpanded ? 'Hide All' : 'Reveal All'}</span>
+                    </button>
+                    <span className="text-xs text-purple-700 font-bold">
+                      {currentAddition.questions.length} Question{currentAddition.questions.length > 1 ? 's' : ''}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="space-y-3">
@@ -829,6 +1067,8 @@ export const LectureView: React.FC<LectureViewProps> = ({
                         key={qEntry.id || qIdx}
                         question={qEntry}
                         onOpenCitation={onOpenCitation}
+                        globalRevealTrigger={examRevealTrigger}
+                        globalResetTrigger={examResetTrigger}
                       />
                     );
                   })}

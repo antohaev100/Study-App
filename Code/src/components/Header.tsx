@@ -1,10 +1,10 @@
 import React from 'react';
-import { Menu, GraduationCap, ChevronLeft, ChevronRight, Shuffle, RotateCcw, Clock, Coffee, FileEdit, HelpCircle, BookOpen, FileText } from 'lucide-react';
+import { Menu, GraduationCap, ChevronLeft, ChevronRight, Shuffle, RotateCcw, Clock, Coffee, FileEdit, HelpCircle, BookOpen, FileText, Network } from 'lucide-react';
 import { formatTime, getStage } from '../utils/renderContent';
 
 interface HeaderProps {
-  currentView: 'guide' | 'lecture' | 'exam';
-  onChangeView: (view: 'guide' | 'lecture' | 'exam') => void;
+  currentView: 'guide' | 'lecture' | 'markmap' | 'exam';
+  onChangeView: (view: 'guide' | 'lecture' | 'markmap' | 'exam') => void;
   onToggleDrawer: () => void;
   isStudyMode: boolean;
   onToggleStudyMode: () => void;
@@ -85,6 +85,19 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Lecture View</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeView('markmap')}
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold transition cursor-pointer ${
+              currentView === 'markmap'
+                ? 'bg-teal-600 text-white shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+            }`}
+            title="Mind Maps: Interactive expandable concept maps generated from Markdown"
+          >
+            <Network className="w-3.5 h-3.5" />
+            <span>Mind Maps</span>
           </button>
           <button
             type="button"

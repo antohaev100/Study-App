@@ -11,4 +11,6 @@ Code/src/data/RR/*.pdf
 Code/src/data/*.json
 Code/src/data/lecture_additions/*.json
 Code/src/data/labs/*.pdf
+Code/src/data/markmap/*.md
+!Code/src/data/markmap/README.md
 *.txt

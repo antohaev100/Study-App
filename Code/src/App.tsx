@@ -12,6 +12,7 @@ import { CitationModal } from './components/CitationModal';
 import { SourcesLibraryModal } from './components/SourcesLibraryModal';
 import { TopicGuideView } from './components/topicGuide/TopicGuideView';
 import { LectureView } from './components/lectureView/LectureView';
+import { MarkmapView } from './components/markmapView/MarkmapView';
 import { BookOpen, GraduationCap } from 'lucide-react';
 
 const LOCAL_STORAGE_STATE_KEY = 'course_study_app_state_v2';
@@ -108,11 +109,11 @@ export default function App() {
   const [qElapsed, setQElapsed] = useState<number>(() => savedState?.qElapsed || 0);
   const [bElapsed, setBElapsed] = useState<number>(() => savedState?.bElapsed || 0);
 
-  // View mode state (Topic Guide vs Lecture View vs Exam Practice)
-  const [currentView, setCurrentView] = useState<'guide' | 'lecture' | 'exam'>(() => {
+  // View mode state (Topic Guide vs Lecture View vs Mind Maps vs Exam Practice)
+  const [currentView, setCurrentView] = useState<'guide' | 'lecture' | 'markmap' | 'exam'>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_VIEW_KEY);
-      if (saved === 'guide' || saved === 'lecture' || saved === 'exam') {
+      if (saved === 'guide' || saved === 'lecture' || saved === 'markmap' || saved === 'exam') {
         // If saved was exam but no questions exist, fall back to available view
         if (saved === 'exam' && entries.length === 0) {
           return rawLectureAdditions.length > 0 ? 'lecture' : 'guide';
@@ -441,6 +442,10 @@ export default function App() {
             onOpenCitation={handleOpenCitation}
             onOpenSourcesLibrary={() => setIsSourcesLibraryOpen(true)}
           />
+        </main>
+      ) : currentView === 'markmap' ? (
+        <main className="flex-1 min-h-0 h-full overflow-hidden flex flex-col bg-slate-50">
+          <MarkmapView />
         </main>
       ) : (
         <div className="flex flex-1 overflow-hidden relative">
