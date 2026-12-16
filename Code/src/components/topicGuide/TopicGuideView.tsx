@@ -185,10 +185,10 @@ export const TopicGuideView: React.FC<TopicGuideViewProps> = ({
   return (
     <div
       ref={scrollRef}
-      className="flex-1 min-h-0 h-full overflow-y-auto px-4 py-6 md:px-8 max-w-5xl mx-auto w-full flex flex-col gap-6"
+      className="flex-1 min-h-0 h-full overflow-y-auto px-3 py-3 sm:px-4 sm:py-6 md:px-8 max-w-5xl mx-auto w-full flex flex-col gap-4 sm:gap-6"
     >
       {/* Top Hero Card & Blueprint Introduction */}
-      <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white rounded-2xl p-6 md:p-8 shadow-md border border-purple-800/40 relative overflow-hidden">
+      <div className="shrink-0 bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white rounded-xl sm:rounded-2xl p-4 sm:p-6 md:p-8 shadow-md border border-purple-800/40 relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-60 h-60 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -271,7 +271,7 @@ export const TopicGuideView: React.FC<TopicGuideViewProps> = ({
       </div>
 
       {/* Global Real-Time Search & Controls Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
+      <div className="shrink-0 bg-white border border-slate-200 rounded-xl p-4 shadow-2xs space-y-3">
         {/* Search Input */}
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -294,17 +294,17 @@ export const TopicGuideView: React.FC<TopicGuideViewProps> = ({
         </div>
 
         {/* Controls Row: Exam Filter Pills & Expand All */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3 pt-1">
           {/* Exam Session Filter Pills */}
-          <div className="flex items-center gap-1.5 flex-wrap text-xs">
-            <span className="text-[0.7rem] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 mr-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-1 sm:pb-0 text-xs">
+            <span className="text-[0.7rem] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 mr-1 shrink-0">
               <Filter className="w-3 h-3" /> Exam:
             </span>
 
             <button
               type="button"
               onClick={() => setActiveExamFilter('all')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer border ${
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer border shrink-0 ${
                 activeExamFilter === 'all'
                   ? 'bg-purple-700 text-white border-purple-800 shadow-2xs'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
@@ -318,7 +318,7 @@ export const TopicGuideView: React.FC<TopicGuideViewProps> = ({
                 key={examCode}
                 type="button"
                 onClick={() => setActiveExamFilter(examCode)}
-                className={`px-2 py-1 rounded-md text-[0.72rem] font-medium transition cursor-pointer border ${
+                className={`px-2 py-1 rounded-md text-[0.72rem] font-medium transition cursor-pointer border shrink-0 ${
                   activeExamFilter === examCode
                     ? 'bg-purple-700 text-white border-purple-800 shadow-2xs font-bold'
                     : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'

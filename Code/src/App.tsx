@@ -13,7 +13,7 @@ import { SourcesLibraryModal } from './components/SourcesLibraryModal';
 import { TopicGuideView } from './components/topicGuide/TopicGuideView';
 import { LectureView } from './components/lectureView/LectureView';
 import { MarkmapView } from './components/markmapView/MarkmapView';
-import { BookOpen, GraduationCap } from 'lucide-react';
+import { BookOpen, GraduationCap, ChevronDown } from 'lucide-react';
 
 const LOCAL_STORAGE_STATE_KEY = 'course_study_app_state_v2';
 const LOCAL_STORAGE_NOTES_KEY = 'course_study_app_notes_v2';
@@ -151,6 +151,7 @@ export default function App() {
   // UI state
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isNotesOpen, setIsNotesOpen] = useState(false);
+  const [isHeaderCollapsed, setIsHeaderCollapsed] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isSourcesLibraryOpen, setIsSourcesLibraryOpen] = useState(false);
   const [revealedStates, setRevealedStates] = useState<Record<number, boolean>>({});
@@ -393,31 +394,45 @@ export default function App() {
   ]);
 
   return (
-    <div className="h-full flex flex-col bg-[#f4f6f8] text-[#2c3e50] overflow-hidden">
-      {/* Top Navigation Bar */}
-      <Header
-        currentView={currentView}
-        onChangeView={setCurrentView}
-        onToggleDrawer={toggleDrawer}
-        isStudyMode={isStudyMode}
-        onToggleStudyMode={toggleStudyMode}
-        onBrowsePrev={handleBrowsePrev}
-        onBrowseNext={handleBrowseNext}
-        browseIndex={browseIndex}
-        totalQuestions={entries.length}
-        onStudyPrev={handleStudyPrev}
-        onStudyNext={handleStudyNext}
-        onReroll={handleReroll}
-        currentIndex={currentIndex}
-        orderLength={order.length}
-        qElapsed={qElapsed}
-        bElapsed={bElapsed}
-        onResetBreak={handleResetBreak}
-        isNotesOpen={isNotesOpen}
-        onToggleNotes={() => setIsNotesOpen((prev) => !prev)}
-        onOpenShortcuts={() => setIsShortcutsOpen(true)}
-        onOpenSourcesLibrary={() => setIsSourcesLibraryOpen(true)}
-      />
+    <div className="h-full flex flex-col bg-[#f4f6f8] text-[#2c3e50] overflow-hidden relative">
+      {/* Top Navigation Bar (collapsible) */}
+      {!isHeaderCollapsed ? (
+        <Header
+          currentView={currentView}
+          onChangeView={setCurrentView}
+          onToggleDrawer={toggleDrawer}
+          isStudyMode={isStudyMode}
+          onToggleStudyMode={toggleStudyMode}
+          onBrowsePrev={handleBrowsePrev}
+          onBrowseNext={handleBrowseNext}
+          browseIndex={browseIndex}
+          totalQuestions={entries.length}
+          onStudyPrev={handleStudyPrev}
+          onStudyNext={handleStudyNext}
+          onReroll={handleReroll}
+          currentIndex={currentIndex}
+          orderLength={order.length}
+          qElapsed={qElapsed}
+          bElapsed={bElapsed}
+          onResetBreak={handleResetBreak}
+          isNotesOpen={isNotesOpen}
+          onToggleNotes={() => setIsNotesOpen((prev) => !prev)}
+          onOpenShortcuts={() => setIsShortcutsOpen(true)}
+          onOpenSourcesLibrary={() => setIsSourcesLibraryOpen(true)}
+          onCollapseHeader={() => setIsHeaderCollapsed(true)}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsHeaderCollapsed(false)}
+          className="fixed top-1.5 right-1.5 z-40 flex items-center gap-1 px-2.5 py-1 bg-slate-900/85 hover:bg-slate-900 text-white rounded-full text-[0.7rem] font-semibold shadow-md backdrop-blur-xs border border-slate-700/80 transition cursor-pointer"
+          title="Show top navigation bar"
+          aria-label="Show top navigation bar"
+        >
+          <ChevronDown className="w-3.5 h-3.5" />
+          <span>Menu</span>
+        </button>
+      )}
 
       {/* Main Workspace Area: Conditional between Topic Guide, Lecture View, and Exam Practice Mode */}
       {currentView === 'guide' ? (

@@ -4,6 +4,7 @@ import { X, ExternalLink, ChevronLeft, ChevronRight, FileText, BookOpen, Termina
 import { resolveSourceUrl, cleanDocumentName } from '../utils/sourceUrls';
 import { resolveCitation } from '../utils/citationResolver';
 import { RichContent } from './RichContent';
+import { PdfViewer } from './PdfViewer';
 
 interface CitationModalProps {
   citation: Citation | null;
@@ -14,10 +15,12 @@ interface CitationModalProps {
 export const CitationModal: React.FC<CitationModalProps> = ({ citation, isOpen, onClose }) => {
   const resolved = useMemo(() => (citation ? resolveCitation(citation) : null), [citation]);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [numPages, setNumPages] = useState<number>(0);
 
   useEffect(() => {
     if (resolved) {
       setCurrentPage(resolved.page);
+      setNumPages(0);
     }
   }, [resolved]);
 
@@ -37,14 +40,14 @@ export const CitationModal: React.FC<CitationModalProps> = ({ citation, isOpen, 
   };
 
   const handleNextPage = () => {
-    setCurrentPage((prev) => prev + 1);
+    setCurrentPage((prev) => (numPages > 0 ? Math.min(numPages, prev + 1) : prev + 1));
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-xl shadow-2xl flex flex-col w-full max-w-5xl h-[92vh] border border-slate-200 overflow-hidden">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-white sm:rounded-xl shadow-2xl flex flex-col w-full max-w-5xl h-full sm:h-[92vh] sm:border border-slate-200 overflow-hidden">
         {/* Modal Top Bar */}
-        <div className="px-4 py-3 bg-slate-800 text-white flex items-center justify-between gap-3 shadow-sm shrink-0">
+        <div className="px-3 sm:px-4 py-2 sm:py-3 bg-slate-800 text-white flex items-center justify-between gap-2 sm:gap-3 shadow-sm shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {isLecture ? (
               <FileText className="w-5 h-5 text-blue-400 shrink-0" />
@@ -95,12 +98,15 @@ export const CitationModal: React.FC<CitationModalProps> = ({ citation, isOpen, 
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="px-2 font-mono text-slate-200 text-xs">
-                Page {currentPage}
+              <span className="px-1.5 sm:px-2 font-mono text-slate-200 text-xs whitespace-nowrap">
+                <span className="hidden sm:inline">Page </span>
+                {currentPage}
+                {numPages > 0 ? `/${numPages}` : ''}
               </span>
               <button
                 onClick={handleNextPage}
-                className="p-1.5 hover:bg-slate-600 rounded text-slate-200 cursor-pointer"
+                disabled={numPages > 0 && currentPage >= numPages}
+                className="p-1.5 hover:bg-slate-600 disabled:opacity-30 disabled:hover:bg-transparent rounded text-slate-200 cursor-pointer"
                 title="Next Page"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -128,23 +134,27 @@ export const CitationModal: React.FC<CitationModalProps> = ({ citation, isOpen, 
           </div>
         </div>
 
-        {/* Embedded PDF View */}
-        <div className="flex-1 w-full bg-slate-200 relative overflow-hidden">
-          <iframe
-            key={`${citation.document}-${currentPage}`}
-            src={pdfUrl}
-            title={citation.title || citation.label}
-            className="w-full h-full border-0 bg-white"
+        {/* Embedded PDF View (PDF.js canvas with native fallback) */}
+        <div className="flex-1 min-h-0 w-full bg-slate-200 relative overflow-hidden">
+          <PdfViewer
+            url={pdfUrl}
+            page={currentPage}
+            title={resolved.title || resolved.label}
+            onPrevPage={handlePrevPage}
+            onNextPage={handleNextPage}
+            canPrev={currentPage > 1}
+            canNext={numPages === 0 || currentPage < numPages}
+            onNumPages={setNumPages}
           />
         </div>
 
         {/* Bottom Context Banner */}
-        <div className="px-4 py-2 bg-slate-100 border-t border-slate-200 text-xs text-slate-600 flex items-center justify-between shrink-0">
-          <span className="font-medium text-slate-700">
-            Citation: <span className="font-semibold text-slate-900">{citation.label}</span>
+        <div className="px-3 sm:px-4 py-1.5 sm:py-2 bg-slate-100 border-t border-slate-200 text-xs text-slate-600 flex items-center justify-between gap-2 shrink-0">
+          <span className="font-medium text-slate-700 truncate">
+            Citation: <span className="font-semibold text-slate-900">{resolved.label}</span>
           </span>
-          <span className="text-[0.72rem] text-slate-500">
-            Use standard PDF reader controls inside the frame to zoom, search, or navigate.
+          <span className="hidden sm:inline text-[0.72rem] text-slate-500 shrink-0">
+            Swipe or use controls to navigate &amp; zoom.
           </span>
         </div>
       </div>

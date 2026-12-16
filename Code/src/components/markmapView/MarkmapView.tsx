@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  ChevronUp,
   ZoomIn,
   ZoomOut,
   Maximize2,
@@ -31,6 +32,7 @@ function setFoldRecursive(node: INode, depth: number, targetLevel: number) {
 
 export const MarkmapView: React.FC = () => {
   const [selectedMapId, setSelectedMapId] = useState<string>(() => rawMarkmaps[0]?.id || '');
+  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState<boolean>(false);
 
   // Keep selectedMapId valid if maps list changes
   useEffect(() => {
@@ -187,110 +189,133 @@ export const MarkmapView: React.FC = () => {
   }
 
   return (
-    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-slate-50">
-      {/* Top Action & Navigation Bar */}
-      <div className="shrink-0 bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-        {/* Left: Map Selector & Prev/Next */}
-        <div className="flex items-center flex-wrap gap-2 text-sm">
-          <div className="flex items-center gap-1.5 text-teal-700 font-bold text-xs mr-1">
-            <Network className="w-4 h-4" />
-            <span className="hidden sm:inline">Mind Map:</span>
+    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-slate-50 relative">
+      {/* Top Action & Navigation Bar (collapsible) */}
+      {!isToolbarCollapsed ? (
+        <div className="shrink-0 bg-white border-b border-slate-200 px-2.5 sm:px-4 py-1.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3 shadow-2xs">
+          {/* Left: Map Selector & Prev/Next */}
+          <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 text-sm min-w-0">
+            <div className="hidden sm:flex items-center gap-1.5 text-teal-700 font-bold text-xs mr-1">
+              <Network className="w-4 h-4" />
+              <span>Mind Map:</span>
+            </div>
+
+            <div className="relative min-w-0 max-w-[175px] sm:max-w-none">
+              <select
+                value={currentMap.id}
+                onChange={(e) => setSelectedMapId(e.target.value)}
+                className="w-full bg-slate-100 hover:bg-slate-200/70 border border-slate-300 text-slate-800 text-xs font-bold rounded-lg px-2 sm:px-2.5 py-1.5 pr-7 sm:pr-8 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500 truncate"
+              >
+                {rawMarkmaps.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.title.length > 50 ? `${m.title.slice(0, 47)}...` : m.title}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {rawMarkmaps.length > 1 && (
+              <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-300 shadow-2xs">
+                <button
+                  type="button"
+                  onClick={handlePrevMap}
+                  className="p-1 hover:bg-slate-200/80 rounded-md text-slate-700 transition cursor-pointer"
+                  title="Previous Map"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="px-1.5 sm:px-2 font-bold text-xs text-slate-700">
+                  <span className="text-teal-700">{currentIndex + 1}</span>/{rawMarkmaps.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleNextMap}
+                  className="p-1 hover:bg-slate-200/80 rounded-md text-slate-700 transition cursor-pointer"
+                  title="Next Map"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            <span className="hidden md:inline-block text-[0.7rem] text-slate-400 font-mono truncate max-w-xs">
+              {currentMap.filename}
+            </span>
           </div>
 
-          <div className="relative">
-            <select
-              value={currentMap.id}
-              onChange={(e) => setSelectedMapId(e.target.value)}
-              className="bg-slate-100 hover:bg-slate-200/70 border border-slate-300 text-slate-800 text-xs font-bold rounded-lg px-2.5 py-1.5 pr-8 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500"
+          {/* Right: Interactive Canvas Controls */}
+          <div className="flex items-center flex-wrap gap-1 sm:gap-1.5">
+            <button
+              type="button"
+              onClick={handleExpandAll}
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 rounded-lg text-xs font-semibold transition cursor-pointer"
+              title="Expand all nodes in this map"
             >
-              {rawMarkmaps.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.title.length > 50 ? `${m.title.slice(0, 47)}...` : m.title}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+              <ChevronsUpDown className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Expand All</span>
+            </button>
 
-          {rawMarkmaps.length > 1 && (
-            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-300 shadow-2xs">
+            <button
+              type="button"
+              onClick={handleResetFold}
+              className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition cursor-pointer"
+              title="Reset nodes to initial folded view"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Reset Fold</span>
+            </button>
+
+            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-300">
               <button
                 type="button"
-                onClick={handlePrevMap}
-                className="p-1 hover:bg-slate-200/80 rounded-md text-slate-700 transition cursor-pointer"
-                title="Previous Map"
+                onClick={handleZoomOut}
+                className="p-1.5 hover:bg-slate-200 rounded-md text-slate-700 transition cursor-pointer"
+                title="Zoom Out"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ZoomOut className="w-3.5 h-3.5" />
               </button>
-              <span className="px-2 font-bold text-xs text-slate-700">
-                <span className="text-teal-700">{currentIndex + 1}</span> / {rawMarkmaps.length}
-              </span>
               <button
                 type="button"
-                onClick={handleNextMap}
-                className="p-1 hover:bg-slate-200/80 rounded-md text-slate-700 transition cursor-pointer"
-                title="Next Map"
+                onClick={handleFit}
+                className="p-1.5 hover:bg-slate-200 rounded-md text-slate-700 transition cursor-pointer"
+                title="Fit Map to Screen"
               >
-                <ChevronRight className="w-4 h-4" />
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleZoomIn}
+                className="p-1.5 hover:bg-slate-200 rounded-md text-slate-700 transition cursor-pointer"
+                title="Zoom In"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
               </button>
             </div>
-          )}
 
-          <span className="hidden md:inline-block text-[0.7rem] text-slate-400 font-mono truncate max-w-xs">
-            {currentMap.filename}
-          </span>
-        </div>
-
-        {/* Right: Interactive Canvas Controls */}
-        <div className="flex items-center flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={handleExpandAll}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 rounded-lg text-xs font-semibold transition cursor-pointer"
-            title="Expand all nodes in this map"
-          >
-            <ChevronsUpDown className="w-3.5 h-3.5" />
-            <span>Expand All</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleResetFold}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition cursor-pointer"
-            title="Reset nodes to initial folded view"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Fold</span>
-          </button>
-
-          <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-300 ml-1">
             <button
               type="button"
-              onClick={handleZoomOut}
-              className="p-1.5 hover:bg-slate-200 rounded-md text-slate-700 transition cursor-pointer"
-              title="Zoom Out"
+              onClick={() => setIsToolbarCollapsed(true)}
+              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition cursor-pointer"
+              title="Hide map toolbar"
+              aria-label="Hide map toolbar"
             >
-              <ZoomOut className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleFit}
-              className="p-1.5 hover:bg-slate-200 rounded-md text-slate-700 transition cursor-pointer"
-              title="Fit Map to Screen"
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleZoomIn}
-              className="p-1.5 hover:bg-slate-200 rounded-md text-slate-700 transition cursor-pointer"
-              title="Zoom In"
-            >
-              <ZoomIn className="w-3.5 h-3.5" />
+              <ChevronUp className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
-      </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsToolbarCollapsed(false)}
+          className="absolute top-2 left-2 z-20 flex items-center gap-1 px-2.5 py-1 bg-white/95 hover:bg-white text-slate-700 rounded-full text-xs font-semibold shadow-md border border-slate-300 backdrop-blur-xs transition cursor-pointer"
+          title="Show map controls"
+        >
+          <Network className="w-3.5 h-3.5 text-teal-600" />
+          <span>Maps</span>
+          <ChevronDown className="w-3.5 h-3.5" />
+        </button>
+      )}
 
       {/* Interactive Markmap Canvas */}
       <div className="flex-1 min-h-0 relative bg-slate-50/40 overflow-hidden">
@@ -329,8 +354,9 @@ export const MarkmapView: React.FC = () => {
         />
 
         {/* Subtle interaction hint */}
-        <div className="pointer-events-none absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-slate-900/75 text-white text-[0.7rem] font-medium backdrop-blur-xs shadow-sm">
-          Click node circles to expand/collapse • Drag to pan • Scroll to zoom
+        <div className="pointer-events-none absolute bottom-3 right-3 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-slate-900/75 text-white text-[0.65rem] sm:text-[0.7rem] font-medium backdrop-blur-xs shadow-sm">
+          <span className="sm:hidden">Tap nodes • Drag • Pinch</span>
+          <span className="hidden sm:inline">Click node circles to expand/collapse • Drag to pan • Scroll to zoom</span>
         </div>
       </div>
     </div>

@@ -17,6 +17,7 @@ import { rawSlidesIndex } from '../../utils/citationResolver';
 import { RichContent } from '../RichContent';
 import { CitationBadge } from '../common/CitationBadge';
 import { TopicQuestionItem } from '../topicGuide/TopicQuestionItem';
+import { PdfViewer } from '../PdfViewer';
 import {
   ChevronLeft,
   ChevronRight,
@@ -33,6 +34,9 @@ import {
   Terminal,
   FlaskConical,
   AlertTriangle,
+  MoreHorizontal,
+  FileText,
+  X,
 } from 'lucide-react';
 
 interface LectureLiteratureItemProps {
@@ -315,6 +319,9 @@ export const LectureView: React.FC<LectureViewProps> = ({
   const [selectedDeckDoc, setSelectedDeckDoc] = useState<string>(() => {
     return availableDecks[0]?.document || 'Lectures.pdf';
   });
+  const [mobilePane, setMobilePane] = useState<'slide' | 'additions'>('slide');
+  const [isToolbarCollapsed, setIsToolbarCollapsed] = useState<boolean>(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState<boolean>(false);
 
   // Keep selectedDeckDoc synced if availableDecks populates
   useEffect(() => {
@@ -588,146 +595,293 @@ export const LectureView: React.FC<LectureViewProps> = ({
     return resolveSourceUrl(selectedDeckDoc, currentSlideNum, 'lecture', currentSlideNum);
   }, [selectedDeckDoc, currentSlideNum]);
 
+  const currentAdditionsCount =
+    (currentAddition?.literature_additions?.length || 0) +
+    (currentAddition?.lab_additions?.length || 0) +
+    (currentAddition?.questions?.length || 0);
+
   return (
-    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-slate-50">
-      {/* Top Action & Navigation Bar */}
-      <div className="shrink-0 bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-        {/* Left: Deck Selector & Slide Stepper */}
-        <div className="flex items-center flex-wrap gap-2 text-sm">
-          {/* Deck Dropdown */}
-          <div className="relative">
-            <select
-              value={selectedDeckDoc}
-              onChange={(e) => {
-                setSelectedDeckDoc(e.target.value);
-                setCurrentSlideNum(1);
-              }}
-              className="bg-slate-100 hover:bg-slate-200/70 border border-slate-300 text-slate-800 text-xs font-bold rounded-lg px-2.5 py-1.5 pr-8 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {availableDecks.map((deck) => {
-                let displayTitle = deck.title;
-                if (deck.lecture_index != null) {
-                  const cleanTitle = deck.title
-                    .replace(/^Lecture\s*\d+\s*[:\-–—]\s*/i, '')
-                    .replace(/^L\d+\s*[:\-–—]\s*/i, '')
-                    .trim();
-                  displayTitle = `Lecture ${deck.lecture_index}: ${cleanTitle}`;
-                }
-                return (
-                  <option key={deck.document} value={deck.document}>
-                    {displayTitle.length > 45 ? `${displayTitle.slice(0, 42)}...` : displayTitle}
-                  </option>
-                );
-              })}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <div className="flex-1 min-h-0 h-full flex flex-col overflow-hidden bg-slate-50 relative">
+      {/* Top Action & Navigation Bar (collapsible) */}
+      {!isToolbarCollapsed ? (
+        <div className="shrink-0 bg-white border-b border-slate-200 px-2.5 sm:px-4 py-1.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:gap-3 shadow-2xs">
+          {/* Deck Dropdown (takes remaining width on mobile Row 1) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-1 lg:flex-initial min-w-0">
+            <div className="relative flex-1 sm:flex-initial min-w-0 sm:max-w-xs">
+              <select
+                value={selectedDeckDoc}
+                onChange={(e) => {
+                  setSelectedDeckDoc(e.target.value);
+                  setCurrentSlideNum(1);
+                }}
+                className="w-full bg-slate-100 hover:bg-slate-200/70 border border-slate-300 text-slate-800 text-xs font-bold rounded-lg px-2 sm:px-2.5 py-1.5 pr-7 sm:pr-8 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500 truncate"
+              >
+                {availableDecks.map((deck) => {
+                  let displayTitle = deck.title;
+                  if (deck.lecture_index != null) {
+                    const cleanTitle = deck.title
+                      .replace(/^Lecture\s*\d+\s*[:\-–—]\s*/i, '')
+                      .replace(/^L\d+\s*[:\-–—]\s*/i, '')
+                      .trim();
+                    displayTitle = `Lecture ${deck.lecture_index}: ${cleanTitle}`;
+                  }
+                  return (
+                    <option key={deck.document} value={deck.document}>
+                      {displayTitle.length > 45 ? `${displayTitle.slice(0, 42)}...` : displayTitle}
+                    </option>
+                  );
+                })}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+
+            {/* Mobile-only right controls on Row 1: More + Collapse */}
+            <div className="flex items-center gap-1.5 lg:hidden shrink-0">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsMoreMenuOpen((prev) => !prev)}
+                  className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg border border-slate-300 transition cursor-pointer"
+                  title="More actions (Copy, Sources)"
+                  aria-label="More actions"
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </button>
+                {isMoreMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      onClick={() => setIsMoreMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-1.5 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-40 text-xs">
+                      <button
+                        type="button"
+                        disabled={!currentAddition}
+                        onClick={() => {
+                          handleCopySlide();
+                          setIsMoreMenuOpen(false);
+                        }}
+                        className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 disabled:opacity-40 text-slate-700 font-medium cursor-pointer"
+                      >
+                        {copiedSlide ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-amber-600" />}
+                        <span>{copiedSlide ? 'Slide Copied!' : 'Copy Slide Additions'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!currentAdditionFile || currentAdditionFile.slides.length === 0}
+                        onClick={() => {
+                          handleCopyLecture();
+                          setIsMoreMenuOpen(false);
+                        }}
+                        className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 disabled:opacity-40 text-slate-700 font-medium cursor-pointer"
+                      >
+                        {copiedLecture ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-purple-600" />}
+                        <span>{copiedLecture ? 'Lecture Copied!' : 'Copy Full Lecture'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOpenSourcesLibrary();
+                          setIsMoreMenuOpen(false);
+                        }}
+                        className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-slate-50 text-slate-700 font-medium cursor-pointer"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Sources Library</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsToolbarCollapsed(true)}
+                className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition cursor-pointer"
+                title="Hide lecture toolbar"
+                aria-label="Hide lecture toolbar"
+              >
+                <ChevronUp className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
-          {/* Slide Navigation Stepper */}
-          <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-300 shadow-2xs">
-            <button
-              onClick={() => setCurrentSlideNum((prev) => Math.max(1, prev - 1))}
-              disabled={currentSlideNum <= 1}
-              className="p-1 hover:bg-slate-200/80 disabled:opacity-30 disabled:hover:bg-transparent rounded-md text-slate-700 transition cursor-pointer"
-              title="Previous Slide (←)"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+          {/* Slide Navigation Controls (Row 2 on mobile, inline on lg+) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 w-full lg:w-auto justify-between lg:justify-start text-sm">
+            {/* Slide Navigation Stepper */}
+            <div className="flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-300 shadow-2xs">
+              <button
+                onClick={() => setCurrentSlideNum((prev) => Math.max(1, prev - 1))}
+                disabled={currentSlideNum <= 1}
+                className="p-1 hover:bg-slate-200/80 disabled:opacity-30 disabled:hover:bg-transparent rounded-md text-slate-700 transition cursor-pointer"
+                title="Previous Slide (←)"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
 
-            <span className="px-2.5 font-bold text-xs text-slate-700">
-              Slide <span className="text-blue-700">{currentSlideNum}</span> / {totalSlides}
-            </span>
+              <span className="px-1.5 sm:px-2.5 font-bold text-xs text-slate-700 whitespace-nowrap">
+                <span className="hidden sm:inline">Slide </span>
+                <span className="text-blue-700">{currentSlideNum}</span>/{totalSlides}
+              </span>
 
-            <button
-              onClick={() => setCurrentSlideNum((prev) => Math.min(totalSlides, prev + 1))}
-              disabled={currentSlideNum >= totalSlides}
-              className="p-1 hover:bg-slate-200/80 disabled:opacity-30 disabled:hover:bg-transparent rounded-md text-slate-700 transition cursor-pointer"
-              title="Next Slide (→)"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+              <button
+                onClick={() => setCurrentSlideNum((prev) => Math.min(totalSlides, prev + 1))}
+                disabled={currentSlideNum >= totalSlides}
+                className="p-1 hover:bg-slate-200/80 disabled:opacity-30 disabled:hover:bg-transparent rounded-md text-slate-700 transition cursor-pointer"
+                title="Next Slide (→)"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Quick Jump to Next Addition */}
+              {slidesWithAdditions.length > 0 && (
+                <button
+                  onClick={handleNextAddition}
+                  className="flex items-center gap-1 px-2 sm:px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-xs font-semibold transition cursor-pointer"
+                  title="Skip to next slide with literature additions or exam questions"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  <span className="hidden sm:inline">Next Addition ({slidesWithAdditions.length})</span>
+                  <span className="sm:hidden">Next ({slidesWithAdditions.length})</span>
+                </button>
+              )}
+
+              {/* Toggle Slide Drawer */}
+              <button
+                onClick={() => setIsSidebarOpen((prev) => !prev)}
+                className={`flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                  isSidebarOpen
+                    ? 'bg-blue-600 text-white border-blue-700'
+                    : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                }`}
+                title="Toggle slide list panel"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Slide List</span>
+              </button>
+            </div>
           </div>
 
-          {/* Quick Jump to Next Addition */}
-          {slidesWithAdditions.length > 0 && (
+          {/* Right: Desktop AI Chat Clipboard Copy Buttons + Collapse */}
+          <div className="hidden lg:flex items-center gap-2">
             <button
-              onClick={handleNextAddition}
-              className="flex items-center gap-1 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-xs font-semibold transition cursor-pointer"
-              title="Skip to next slide with literature additions or exam questions"
+              onClick={handleCopySlide}
+              disabled={!currentAddition}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer active:scale-98 shadow-2xs ${
+                copiedSlide
+                  ? 'bg-emerald-600 text-white border-emerald-700'
+                  : currentAddition
+                  ? 'bg-amber-600 hover:bg-amber-700 text-white border-amber-700'
+                  : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+              }`}
+              title="Copy this slide's recommended reading insights and related exam questions to clipboard for AI chat"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-              <span>Next Addition ({slidesWithAdditions.length})</span>
+              {copiedSlide ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedSlide ? 'Slide Copied!' : 'Copy Slide Additions'}</span>
             </button>
-          )}
 
-          {/* Toggle Slide Drawer */}
-          <button
-            onClick={() => setIsSidebarOpen((prev) => !prev)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
-              isSidebarOpen
-                ? 'bg-blue-600 text-white border-blue-700'
-                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
-            }`}
-            title="Toggle slide list panel"
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Slide List</span>
-          </button>
+            <button
+              onClick={handleCopyLecture}
+              disabled={!currentAdditionFile || currentAdditionFile.slides.length === 0}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer active:scale-98 shadow-2xs ${
+                copiedLecture
+                  ? 'bg-emerald-600 text-white border-emerald-700'
+                  : currentAdditionFile && currentAdditionFile.slides.length > 0
+                  ? 'bg-purple-700 hover:bg-purple-800 text-white border-purple-800'
+                  : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+              }`}
+              title="Copy ALL additions across this entire lecture deck to clipboard for comprehensive AI study assistance"
+            >
+              {copiedLecture ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedLecture ? 'Lecture Copied!' : 'Copy Full Lecture'}</span>
+            </button>
+
+            <button
+              onClick={onOpenSourcesLibrary}
+              className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-300 transition cursor-pointer"
+              title="Open Course Sources and Literature Library"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+              <span>Sources Library</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsToolbarCollapsed(true)}
+              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg border border-slate-200 transition cursor-pointer"
+              title="Hide lecture toolbar"
+              aria-label="Hide lecture toolbar"
+            >
+              <ChevronUp className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsToolbarCollapsed(false)}
+          className="absolute top-2 left-2 z-20 flex items-center gap-1.5 px-2.5 py-1 bg-white/95 hover:bg-white text-slate-700 rounded-full text-xs font-semibold shadow-md border border-slate-300 backdrop-blur-xs transition cursor-pointer"
+          title="Show lecture controls"
+        >
+          <Layers className="w-3.5 h-3.5 text-blue-600" />
+          <span>
+            {currentSlideNum}/{totalSlides}
+          </span>
+          <ChevronDown className="w-3.5 h-3.5" />
+        </button>
+      )}
 
-        {/* Right: AI Chat Clipboard Copy Buttons */}
-        <div className="flex items-center gap-2">
-          {/* Copy Slide Button */}
-          <button
-            onClick={handleCopySlide}
-            disabled={!currentAddition}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer active:scale-98 shadow-2xs ${
-              copiedSlide
-                ? 'bg-emerald-600 text-white border-emerald-700'
-                : currentAddition
-                ? 'bg-amber-600 hover:bg-amber-700 text-white border-amber-700'
-                : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-            }`}
-            title="Copy this slide's recommended reading insights and related exam questions to clipboard for AI chat"
-          >
-            {copiedSlide ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copiedSlide ? 'Slide Copied!' : 'Copy Slide Additions'}</span>
-          </button>
-
-          {/* Copy Lecture Button */}
-          <button
-            onClick={handleCopyLecture}
-            disabled={!currentAdditionFile || currentAdditionFile.slides.length === 0}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer active:scale-98 shadow-2xs ${
-              copiedLecture
-                ? 'bg-emerald-600 text-white border-emerald-700'
-                : currentAdditionFile && currentAdditionFile.slides.length > 0
-                ? 'bg-purple-700 hover:bg-purple-800 text-white border-purple-800'
-                : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-            }`}
-            title="Copy ALL additions across this entire lecture deck to clipboard for comprehensive AI study assistance"
-          >
-            {copiedLecture ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copiedLecture ? 'Lecture Copied!' : 'Copy Full Lecture'}</span>
-          </button>
-
-          {/* Sources Library Modal Link */}
-          <button
-            onClick={onOpenSourcesLibrary}
-            className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold border border-slate-300 transition cursor-pointer"
-            title="Open Course Sources and Literature Library"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-blue-600" />
-            <span className="hidden sm:inline">Sources Library</span>
-          </button>
-        </div>
+      {/* Mobile Pane Switcher (< md): Slide PDF vs Additions */}
+      <div className="md:hidden shrink-0 bg-slate-100 border-b border-slate-200 px-2.5 py-1.5 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setMobilePane('slide')}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            mobilePane === 'slide'
+              ? 'bg-slate-800 text-white shadow-2xs'
+              : 'bg-white text-slate-600 border border-slate-200'
+          }`}
+        >
+          <FileText className="w-3.5 h-3.5" />
+          <span>Slide {currentSlideNum}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('additions')}
+          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            mobilePane === 'additions'
+              ? 'bg-amber-600 text-white shadow-2xs'
+              : 'bg-white text-slate-600 border border-slate-200'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Additions{currentAdditionsCount > 0 ? ` (${currentAdditionsCount})` : ''}</span>
+        </button>
       </div>
 
-      {/* Main Workspace Area (Split Screen) */}
+      {/* Main Workspace Area (Split Screen on md+, Tabbed on mobile) */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
-        {/* Collapsible Slide List Drawer / Sidebar */}
+        {/* Collapsible Slide List Drawer / Sidebar (overlay on mobile) */}
         {isSidebarOpen && (
-          <aside className="w-72 sm:w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-20 shadow-md">
+          <>
+            <div
+              className="md:hidden absolute inset-0 bg-slate-900/40 z-20"
+              onClick={() => setIsSidebarOpen(false)}
+            />
+            <aside className="absolute md:static inset-y-0 left-0 w-72 sm:w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-30 md:z-20 shadow-xl md:shadow-md">
+              {/* Mobile close bar */}
+              <div className="md:hidden px-3 py-2 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <span className="text-xs font-bold text-slate-700">Slide List</span>
+                <button
+                  type="button"
+                  onClick={() => setIsSidebarOpen(false)}
+                  className="p-1 text-slate-500 hover:text-slate-800 rounded"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             {/* Filter and Search */}
             <div className="p-3 border-b border-slate-200 space-y-2 bg-slate-50/50">
               <div className="relative">
@@ -826,63 +980,77 @@ export const LectureView: React.FC<LectureViewProps> = ({
               })}
             </div>
           </aside>
+          </>
         )}
 
         {/* Left Side: Embedded Slide Viewer */}
-        <section className="flex-1 min-w-0 flex flex-col border-r border-slate-200 bg-slate-100 overflow-hidden">
-          {/* Slide Title Bar */}
-          <div className="px-4 py-2.5 bg-slate-800 text-white flex items-center justify-between gap-3 shrink-0 shadow-2xs">
-            <div className="min-w-0 flex items-center gap-2">
-              <span className="px-2 py-0.5 bg-blue-600 text-white rounded font-mono font-bold text-xs shrink-0">
-                Slide {currentSlideNum}
-              </span>
-              <div className="min-w-0">
-                <div className="text-sm font-bold text-slate-100 truncate">
-                  {currentSlideMeta.title}
-                </div>
-                <div className="text-[0.7rem] text-slate-400 truncate flex items-center gap-1.5 flex-wrap">
-                  {(deckIndexEntry?.lecture_index != null || deckIndexEntry?.lecture_number != null) && (
-                    <>
-                      <span className="font-semibold text-blue-400">
-                        Lecture {deckIndexEntry.lecture_index ?? deckIndexEntry.lecture_number}
-                      </span>
-                      <span>•</span>
-                    </>
-                  )}
-                  <span>{currentSlideMeta.section}</span>
-                  <span>•</span>
-                  <span className="text-slate-400">{selectedDeckDoc}</span>
+        <section
+          className={`${
+            mobilePane === 'slide' ? 'flex' : 'hidden md:flex'
+          } flex-1 min-w-0 flex-col md:border-r border-slate-200 bg-slate-100 overflow-hidden`}
+        >
+          {/* Slide Title Bar (hidden on mobile or when toolbar is collapsed to maximize PDF space) */}
+          {!isToolbarCollapsed && (
+            <div className="hidden md:flex px-4 py-2 bg-slate-800 text-white items-center justify-between gap-3 shrink-0 shadow-2xs">
+              <div className="min-w-0 flex items-center gap-2">
+                <span className="px-2 py-0.5 bg-blue-600 text-white rounded font-mono font-bold text-xs shrink-0">
+                  Slide {currentSlideNum}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-slate-100 truncate">
+                    {currentSlideMeta.title}
+                  </div>
+                  <div className="text-[0.7rem] text-slate-400 truncate flex items-center gap-1.5 flex-wrap">
+                    {(deckIndexEntry?.lecture_index != null || deckIndexEntry?.lecture_number != null) && (
+                      <>
+                        <span className="font-semibold text-blue-400">
+                          Lecture {deckIndexEntry.lecture_index ?? deckIndexEntry.lecture_number}
+                        </span>
+                        <span>•</span>
+                      </>
+                    )}
+                    <span>{currentSlideMeta.section}</span>
+                    <span>•</span>
+                    <span className="text-slate-400">{selectedDeckDoc}</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <a
-                href={pdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded text-xs font-semibold transition"
-                title="Open this slide in a separate browser tab"
-              >
-                <ExternalLink className="w-3 h-3 text-slate-300" />
-                <span className="hidden sm:inline">New Tab</span>
-              </a>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href={pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded text-xs font-semibold transition"
+                  title="Open this slide in a separate browser tab"
+                >
+                  <ExternalLink className="w-3 h-3 text-slate-300" />
+                  <span className="hidden sm:inline">New Tab</span>
+                </a>
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Embedded PDF iframe */}
-          <div className="flex-1 w-full bg-slate-200 relative overflow-hidden">
-            <iframe
-              key={`${selectedDeckDoc}-${currentSlideNum}`}
-              src={pdfUrl}
+          {/* PDF.js Canvas Viewer (works on mobile & desktop, with touch swipe & native fallback) */}
+          <div className="flex-1 min-h-0 w-full bg-slate-200 relative overflow-hidden">
+            <PdfViewer
+              url={pdfUrl}
+              page={currentSlideNum}
               title={`Slide ${currentSlideNum}: ${currentSlideMeta.title}`}
-              className="w-full h-full border-0 bg-white"
+              onPrevPage={() => setCurrentSlideNum((prev) => Math.max(1, prev - 1))}
+              onNextPage={() => setCurrentSlideNum((prev) => Math.min(totalSlides, prev + 1))}
+              canPrev={currentSlideNum > 1}
+              canNext={currentSlideNum < totalSlides}
             />
           </div>
         </section>
 
         {/* Right Side: Recommended Readings & Related Exam Q&As */}
-        <section className="w-full md:w-[48%] lg:w-[45%] xl:w-[42%] flex flex-col bg-white overflow-hidden shrink-0">
+        <section
+          className={`${
+            mobilePane === 'additions' ? 'flex' : 'hidden md:flex'
+          } w-full md:w-[48%] lg:w-[45%] xl:w-[42%] flex-col bg-white overflow-hidden shrink-0`}
+        >
           {/* Header */}
           <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2">

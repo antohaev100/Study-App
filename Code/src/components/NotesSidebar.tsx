@@ -44,7 +44,7 @@ export const NotesSidebar: React.FC<NotesSidebarProps> = ({
   if (!isOpen) return null;
 
   return (
-    <aside className="w-80 shrink-0 border-r border-[#e0e0e0] bg-white flex flex-col h-full shadow-sm z-10 transition-all">
+    <aside className="fixed md:static inset-y-0 left-0 w-full max-w-xs md:w-80 shrink-0 border-r border-[#e0e0e0] bg-white flex flex-col h-full shadow-lg md:shadow-sm z-30 md:z-10 transition-all">
       <div className="p-4 border-b border-[#e0e0e0] flex items-center justify-between bg-slate-50">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
           <FileText className="w-4 h-4 text-purple-600" />
