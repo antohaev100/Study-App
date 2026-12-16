@@ -2,7 +2,7 @@
 You have been provided with:
 1. The exam paper for this exam
 2. The question topics JSON (defining all course sections and available topics with their unique `id` values)
-3. The pregenerated **lecture slides index JSON** (`slides_index.json`)
+3. The pregenerated **per-lecture slide index JSON files** (`L*_slide_index.json`, e.g., `L1_slide_index.json`, `L2_slide_index.json`)
 4. The pregenerated **recommended readings literature index JSON** (`rr_index.json`)
 5. The schema template in `question_template.json`
 
@@ -59,17 +59,17 @@ All textual fields in the JSON are rendered by a full Markdown parser (Marked.js
   State the technical networking facts directly.
 
 #### 3. Lecture Citations (`lecture_citations`)
-- You are provided with the pregenerated **lecture slides index** (`slides_index.json`).
+- You are provided with the pregenerated **per-lecture slide index files** (`L*_slide_index.json`).
 - Each entry in `lecture_citations` is a clean, minimal object referencing the document ID and the physical slide number:
   ```json
   {
-    "id": "lectures-dvad27",
-    "slide": 106,
+    "id": "l1-crypto-intro",
+    "slide": 26,
     "type": "lecture"
   }
   ```
-  - **`id`**: The document `id` matching the lecture slide deck in the provided `slides_index.json`.
-  - **`slide`**: The 1-indexed physical slide/sheet number where the concept is taught.
+  - **`id`**: The document `id` matching the lecture slide deck in the corresponding `L*_slide_index.json` file (e.g., `"l1-crypto-intro"` in `L1_slide_index.json`).
+  - **`slide`**: The 1-indexed `"slide"` number from `pageMap` where the concept is taught (use `"slide"`, not `"page"`).
   - **`type`**: Must be `"lecture"`.
 - Do NOT include `document`, `page`, `label`, `title`, or `section` in the question JSON; the application automatically resolves these from the lecture index!
 
