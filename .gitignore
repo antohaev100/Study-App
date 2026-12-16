@@ -14,3 +14,4 @@ Code/src/data/labs/*.pdf
 Code/src/data/markmap/*.md
 !Code/src/data/markmap/README.md
 *.txt
+_site
